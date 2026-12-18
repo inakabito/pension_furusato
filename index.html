@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>豊田市民・年金生活者向け ふるさと納税シミュレーター（令和8年度対応）</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="年金ふるさと" />
+  <meta name="theme-color" content="#059669" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    html.font-large {
+      font-size: 112.5%;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          ¥
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+            豊田市民・年金生活者向け ふるさと納税シミュレーター
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 leading-snug">豊田市「税額決定通知書（02ページ）」・公的年金源泉徴収票対応</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+          <span id="saveStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 border border-amber-400 whitespace-nowrap">
+            自分のデータ（自動保存中）
+          </span>
+          <button type="button" id="backToMyDataBtn" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition whitespace-nowrap">
+            ← 自分のデータに戻る
+          </button>
+        </div>
+
+        <div class="relative shrink-0" id="headerMenuWrap">
+          <button type="button" id="headerMenuBtn" aria-expanded="false" aria-haspopup="true"
+            aria-label="メニューを開く"
+            class="px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center gap-1 whitespace-nowrap">
+            <span aria-hidden="true">☰</span>
+            <span>メニュー</span>
+          </button>
+          <div id="headerMenuPanel" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-lg p-2 z-30 space-y-2">
+            <div>
+              <p class="px-2 pt-1 pb-1 text-[10px] font-bold text-slate-400">サンプルを試す</p>
+              <div class="space-y-1">
+                <button type="button" data-preset="p240" class="preset-btn w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition">
+                  65歳以上・年金240万（単身）
+                </button>
+                <button type="button" data-preset="p320" class="preset-btn w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition">
+                  65歳以上・年金320万（配偶者あり）
+                </button>
+                <button type="button" data-preset="p200s120" class="preset-btn w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition">
+                  65歳以上・年金200万＋給与120万
+                </button>
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-2">
+              <p class="px-2 pb-1 text-[10px] font-bold text-slate-400">データ管理</p>
+              <div class="space-y-1">
+                <button type="button" id="exportJsonBtn" class="w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg hover:bg-slate-50 text-slate-700 transition">
+                  保存(JSON)
+                </button>
+                <label for="importJsonInput" class="block w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg hover:bg-slate-50 text-slate-700 transition cursor-pointer">
+                  読込
+                </label>
+                <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-2">
+              <p class="px-2 pb-1 text-[10px] font-bold text-slate-400">文字サイズ</p>
+              <div class="grid grid-cols-2 gap-1 px-1">
+                <button type="button" data-font="normal" class="font-size-btn py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition">
+                  標準
+                </button>
+                <button type="button" data-font="large" class="font-size-btn py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                  大きめ
+                </button>
+              </div>
+            </div>
+            <div class="border-t border-slate-100 pt-2">
+              <p class="px-2 pb-1 text-[10px] font-bold text-slate-400">アプリ操作</p>
+              <div class="space-y-1">
+                <button type="button" id="reloadAppBtn" class="w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg hover:bg-slate-50 text-slate-700 transition">
+                  ↻ 最新化
+                </button>
+                <p class="px-2.5 pb-1 text-[10px] text-slate-400 leading-snug">
+                  ※税制改正などの更新後は、ここから再読み込み推奨（入力データは消えません）
+                </p>
+                <button type="button" id="openResetModalBtn" class="w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg hover:bg-rose-50 text-rose-600 transition">
+                  リセット
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- 左カラム：入力エリア -->
+    <section class="lg:col-span-6 space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-2 gap-1 text-xs font-semibold">
+        <button type="button" data-mode="withholding" class="mode-btn py-2.5 px-3 rounded-xl bg-emerald-600 text-white shadow-sm transition">
+          源泉徴収票から試算
+        </button>
+        <button type="button" data-mode="residentNotice" class="mode-btn py-2.5 px-3 rounded-xl text-slate-600 hover:text-slate-900 transition">
+          通知書(02ページ)から計算
+        </button>
+      </div>
+
+      <!-- モード1: 源泉徴収票から試算 -->
+      <div id="panelWithholding" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-slate-700">1. 年齢区分（公的年金等控除が変わります）</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-age="over65" class="age-btn py-2 px-3 text-xs font-semibold rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 transition">
+              65歳以上（最低控除110万）
+            </button>
+            <button type="button" data-age="under65" class="age-btn py-2 px-3 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition">
+              65歳未満（最低控除60万）
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3 border-t border-slate-100 pt-4">
+          <p class="text-xs font-bold text-slate-700">2. 年間の収入（天引き前の「支払金額」）</p>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs text-slate-600">
+                公的年金等の収入（年額）<button type="button" data-help="publicPension" aria-label="見かたのヒント" class="help-btn inline-flex items-center justify-center w-4 h-4 ml-1 rounded-full bg-slate-200 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 text-[10px] font-bold leading-none align-middle transition">?</button>
+              </p>
+              <span id="pensionTotalBadge" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                合計 --
+              </span>
+            </div>
+
+            <div id="pensionRowsList" class="space-y-2"></div>
+
+            <button type="button" id="addPensionRowBtn"
+              class="w-full py-2 px-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-700 text-xs font-semibold transition">
+              ＋ もう1枚の源泉徴収票を追加（国民年金・厚生年金・企業年金など）
+            </button>
+            <p class="text-[11px] text-slate-400">※ハガキが複数枚ある場合は、電卓で足さずにそのまま1枚ずつ入力できます（介護保険料等を引く前の「支払金額」）。</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="idecoPension" class="block text-xs text-slate-600 mb-1">
+                iDeCo年金受取額（年額・任意）<button type="button" data-help="idecoPension" aria-label="見かたのヒント" class="help-btn inline-flex items-center justify-center w-4 h-4 ml-1 rounded-full bg-slate-200 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 text-[10px] font-bold leading-none align-middle transition">?</button>
+              </label>
+              <div class="relative">
+                <input id="idecoPension" type="number" min="0" step="10000" value="0"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="absolute right-3 top-2 text-xs text-slate-400">円</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-0.5">公的年金等に合算して計算</p>
+            </div>
+            <div>
+              <label for="salaryIncome" class="block text-xs text-slate-600 mb-1">
+                給与収入（年額・任意）
+              </label>
+              <div class="relative">
+                <input id="salaryIncome" type="number" min="0" step="10000" value="0"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="absolute right-3 top-2 text-xs text-slate-400">円</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-0.5">年金＋給与の併用時に記入</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3 border-t border-slate-100 pt-4">
+          <p class="text-xs font-bold text-slate-700">3. 社会保険料・家族・その他控除</p>
+          <div>
+            <label for="socialInsurance" class="block text-xs text-slate-600 mb-1">
+              社会保険料控除（年額：国保・介護保険・後期高齢者医療など）<button type="button" data-help="socialInsurance" aria-label="見かたのヒント" class="help-btn inline-flex items-center justify-center w-4 h-4 ml-1 rounded-full bg-slate-200 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 text-[10px] font-bold leading-none align-middle transition">?</button>
+            </label>
+            <div class="relative">
+              <input id="socialInsurance" type="number" min="0" step="5000" value="240000"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="absolute right-3 top-2 text-xs text-slate-400">円</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="spouseType" class="block text-xs text-slate-600 mb-1">配偶者控除</label>
+              <select id="spouseType" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="none">なし</option>
+                <option value="general">あり（70歳未満）</option>
+                <option value="senior">あり（70歳以上）</option>
+              </select>
+            </div>
+            <div>
+              <label for="depGeneral" class="block text-xs text-slate-600 mb-1">一般扶養（人）</label>
+              <input id="depGeneral" type="number" min="0" max="10" step="1" value="0"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="depSenior" class="block text-xs text-slate-600 mb-1">老人扶養70歳+（人）</label>
+              <input id="depSenior" type="number" min="0" max="10" step="1" value="0"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="medicalDeduction" class="block text-xs text-slate-600 mb-1">
+                医療費控除（年額・任意）
+              </label>
+              <div class="relative">
+                <input id="medicalDeduction" type="number" min="0" step="10000" value="0"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="absolute right-3 top-2 text-xs text-slate-400">円</span>
+              </div>
+            </div>
+            <div>
+              <label for="otherDeduction" class="block text-xs text-slate-600 mb-1">
+                障害者・生命保険等の控除合計<button type="button" data-help="otherDeduction" aria-label="見かたのヒント" class="help-btn inline-flex items-center justify-center w-4 h-4 ml-1 rounded-full bg-slate-200 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 text-[10px] font-bold leading-none align-middle transition">?</button>
+              </label>
+              <div class="relative">
+                <input id="otherDeduction" type="number" min="0" step="5000" value="0"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="absolute right-3 top-2 text-xs text-slate-400">円</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- モード2: 豊田市「税額決定通知書（02ページ）」から計算 -->
+      <div id="panelResidentNotice" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="rounded-xl bg-sky-50 border border-sky-200 p-3 text-xs text-sky-900 leading-relaxed">
+          豊田市から届く<strong>「市民税・県民税・森林環境税 税額決定通知書」</strong>の<strong>02ページ（裏面）</strong>を見ながらそのまま入力できます。
+        </div>
+
+        <div class="rounded-xl border-2 border-blue-200 bg-blue-50/30 p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-blue-900">
+              02ページ「4 税額」の「所得割額」<button type="button" data-help="noticeShotokuwari" aria-label="見かたのヒント" class="help-btn inline-flex items-center justify-center w-4 h-4 ml-1 rounded-full bg-blue-200 hover:bg-blue-300 text-blue-800 text-[10px] font-bold leading-none align-middle transition">?</button>
+            </p>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-700">調整控除後の欄</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="noticeCityTax" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                市民税（左列）
+              </label>
+              <div class="relative">
+                <input id="noticeCityTax" type="number" min="0" step="100" value="30000"
+                  class="w-full rounded-xl border border-blue-300 bg-white px-3 py-2.5 pr-8 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="absolute right-2.5 top-2.5 text-xs text-slate-400">円</span>
+              </div>
+            </div>
+            <div>
+              <label for="noticePrefTax" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                県民税（右列）
+              </label>
+              <div class="relative">
+                <input id="noticePrefTax" type="number" min="0" step="100" value="20000"
+                  class="w-full rounded-xl border border-blue-300 bg-white px-3 py-2.5 pr-8 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="absolute right-2.5 top-2.5 text-xs text-slate-400">円</span>
+              </div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600 flex items-center justify-between pt-1 border-t border-blue-100">
+            <span>市民税＋県民税 合計所得割額</span>
+            <strong id="noticeSumPreview" class="text-blue-900">50,000円</strong>
+          </p>
+        </div>
+
+        <div>
+          <label for="noticeTaxRate" class="block text-xs font-semibold text-slate-700 mb-1">
+            適用される所得税率（わからない場合は「自動推定」のままでOK）
+          </label>
+          <select id="noticeTaxRate" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="auto">自動推定（所得割額÷10%を課税所得の目安にする）</option>
+            <option value="0.05">5%（課税所得 195万円以下）</option>
+            <option value="0.10">10%（課税所得 195万円超〜330万円以下）</option>
+            <option value="0.20">20%（課税所得 330万円超〜695万円以下）</option>
+            <option value="0.23">23%（課税所得 695万円超〜900万円以下）</option>
+            <option value="0.33">33%（課税所得 900万円超〜1,800万円以下）</option>
+          </select>
+        </div>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          ※01ページ（表面）には年税額と振込・天引きスケジュールが載っています。内訳（所得割額）は<strong>02ページ（裏面）</strong>をご確認ください。<br />
+          ※豊田市の均等割目安：市民税 3,000円・県民税 1,500円・森林環境税 1,000円<br />
+          ※今年、扶養家族の増減や医療費控除の変化がある場合は、実際の目安額が増減します（「源泉徴収票から試算」モードでの確認がおすすめです）。
+        </p>
+      </div>
+    </section>
+
+    <!-- 右カラム：結果エリア -->
+    <section class="lg:col-span-6 space-y-5">
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 sm:p-6 text-white shadow-md space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium text-emerald-100">ふるさと納税 控除上限額（自己負担2,000円目安）</p>
+            <p id="resLimitMain" class="text-3xl sm:text-4xl font-bold tracking-tight mt-1">--</p>
+          </div>
+          <span id="resModeBadge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/20 text-white whitespace-nowrap">
+            源泉徴収票モード
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/20">
+          <div>
+            <p class="text-[11px] text-emerald-100">安全圏ライン（所得割額の20%）</p>
+            <p id="resSafeLimit" class="text-base sm:text-lg font-bold mt-0.5">--</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-emerald-100">住民税 所得割額（目安）</p>
+            <p id="resShotokuwari" class="text-base sm:text-lg font-bold mt-0.5">--</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 残り枠チェック（やりすぎ防止） -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="donatedThisYear" class="text-xs font-bold text-slate-700">
+            今年すでに寄附した金額（残り枠チェック）
+          </label>
+          <div class="relative w-36">
+            <input id="donatedThisYear" type="number" min="0" step="1000" value="0"
+              class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 pr-7 text-sm font-semibold text-right focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="absolute right-2.5 top-1.5 text-xs text-slate-400">円</span>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div id="donationBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span id="donationStatusLabel" class="font-bold text-emerald-700">あと -- 円まで目安内</span>
+            <span id="donationRatioLabel" class="text-slate-500">0% 使用</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ワンストップ特例 / 確定申告 判定ラベル -->
+      <div id="filingBadgeCard" class="rounded-2xl border p-4 text-xs leading-relaxed">
+        <p id="filingBadgeTitle" class="font-bold text-sm">--</p>
+        <p id="filingBadgeBody" class="mt-1">--</p>
+      </div>
+
+      <div id="alertContainer" class="space-y-2.5"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <h2 class="text-sm font-bold text-slate-800">計算の内訳</h2>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="bg-slate-50 rounded-xl p-3">
+            <p class="text-slate-500">公的年金等の雑所得</p>
+            <p id="bdPensionIncome" class="text-sm font-bold text-slate-900 mt-0.5">--</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <p class="text-slate-500">給与所得（併用分）</p>
+            <p id="bdSalaryIncome" class="text-sm font-bold text-slate-900 mt-0.5">--</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <p class="text-slate-500">課税所得（住民税）</p>
+            <p id="bdResidentTaxable" class="text-sm font-bold text-slate-900 mt-0.5">--</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3">
+            <p class="text-slate-500">適用所得税率（復興税込み）</p>
+            <p id="bdIncomeRate" class="text-sm font-bold text-slate-900 mt-0.5">--</p>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-4">
+          <div class="flex items-center justify-between mb-2">
+            <p id="chartBreakdownTitle" class="text-xs font-bold text-slate-700">上限額まで寄附したときの控除内訳</p>
+          </div>
+          <div class="relative h-56">
+            <canvas id="breakdownChart"></canvas>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 text-xs border-t border-slate-100 pt-3">
+          <div class="flex justify-between">
+            <span class="text-slate-600">所得税からの還付（見込み）</span>
+            <span id="bdRefundIncome" class="font-semibold text-slate-900">--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">住民税 基本分控除（10%）</span>
+            <span id="bdResidentBasic" class="font-semibold text-slate-900">--</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">住民税 特例分控除（所得割の20%上限）</span>
+            <span id="bdResidentSpecial" class="font-semibold text-slate-900">--</span>
+          </div>
+          <div class="flex justify-between pt-1 border-t border-slate-100">
+            <span class="text-slate-600">自己負担額</span>
+            <span id="bdSelfBurden" class="font-semibold text-emerald-700">--</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-8 pt-2">
+    <div class="border-t border-slate-200 pt-4 text-[11px] text-slate-500 leading-relaxed">
+      ※本アプリの試算結果は一般的な税制に基づく概算（目安）であり、個別の税務相談・税務助言や申告書類の作成を行うものではありません。実際の控除上限額は所得状況や各種税額控除（住宅ローン控除・配当控除等）により異なるため、正確な金額は豊田市役所 市民税課（南庁舎2階／0565-34-6617）、税務署、または税理士等の専門家にご確認ください。
+    </div>
+  </footer>
+
+  <!-- 見かたのヒントモーダル -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <h3 id="helpModalTitle" class="text-sm font-bold text-slate-900">書類のどこを見る？</h3>
+        <button type="button" id="closeHelpModalBtn" aria-label="閉じる"
+          class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold flex items-center justify-center transition">×</button>
+      </div>
+      <p id="helpModalBody" class="text-xs text-slate-700 leading-relaxed"></p>
+      <div class="pt-1 flex justify-end">
+        <button type="button" id="okHelpModalBtn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- リセット確認モーダル -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div class="space-y-1">
+        <h3 class="text-base font-bold text-slate-900">入力データをリセットしますか？</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          ブラウザに自動保存されている現在の入力内容を消去し、初期状態に戻します。
+        </p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancelResetBtn" class="px-3.5 py-2 text-xs font-medium rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          キャンセル
+        </button>
+        <button type="button" id="confirmResetBtn" class="px-3.5 py-2 text-xs font-medium rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastMsg" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg transition"></div>
+
+  <script>
+    const STORAGE_KEY = 'toyota_pension_furusato_v1';
+    const FIELD_IDS = [
+      'idecoPension', 'salaryIncome', 'socialInsurance',
+      'spouseType', 'depGeneral', 'depSenior', 'medicalDeduction', 'otherDeduction',
+      'noticeCityTax', 'noticePrefTax', 'noticeTaxRate', 'donatedThisYear'
+    ];
+
+    const state = {
+      mode: 'residentNotice',
+      ageGroup: 'over65',
+      fontSize: 'normal',
+      pensionRows: [
+        { id: 1, label: '年金①（国民・厚生年金など）', amount: 2400000 }
+      ],
+      nextPensionId: 2,
+      activeSource: 'custom',
+      chart: null
+    };
+
+    const HELP_CONTENT = {
+      publicPension: {
+        title: '公的年金等の収入（年額）',
+        body: '毎年1月頃に届く「公的年金等の源泉徴収票」ハガキの左側にある「支払金額」の欄をご確認ください。日本年金機構の国民年金・厚生年金は1枚にまとまっていることが多いですが、共済年金や企業年金などでハガキが2枚以上ある場合は「＋ もう1枚の源泉徴収票を追加」ボタンで1枚ずつ入力すると自動で合計されます。'
+      },
+      idecoPension: {
+        title: 'iDeCo年金受取額（年額）',
+        body: 'iDeCo（個人型確定拠出年金）を一括ではなく「年金」で受け取っている場合のみ、年間の受取総額を入力してください。受け取っていない場合は 0 のままで構いません。'
+      },
+      socialInsurance: {
+        title: '社会保険料控除（年額）',
+        body: '国民健康保険・介護保険・後期高齢者医療保険の年間合計額です。年金から天引きされている分は源泉徴収票の「社会保険料の金額」に記載されています。口座振替等でお支払いの分があれば合算してください。'
+      },
+      noticeShotokuwari: {
+        title: '豊田市「02ページ」のどこを見る？',
+        body: '税額決定通知書の02ページ（裏面）の一番下にある「4 税額」の表を見てください。中段にある「所得割額」の行（調整控除を引いた後の金額）から、左列「市民税」と右列「県民税」の数字をそのまま入力します。均等割額や森林環境税額は足しません。'
+      },
+      otherDeduction: {
+        title: '障害者・生命保険等の控除',
+        body: '豊田市「02ページ」の「2 所得控除額」にある「勤労学生、障害者控除」（普通障害26万円など）や生命保険料控除などの年間合計額を入力してください。該当しない場合は 0 のままで構いません。'
+      }
+    };
+
+    const PRESETS = {
+      p240: {
+        mode: 'withholding', ageGroup: 'over65',
+        publicPension: 2400000, idecoPension: 0, salaryIncome: 0, socialInsurance: 240000,
+        spouseType: 'none', depGeneral: 0, depSenior: 0, medicalDeduction: 0, otherDeduction: 0
+      },
+      p320: {
+        mode: 'withholding', ageGroup: 'over65',
+        publicPension: 3200000, idecoPension: 0, salaryIncome: 0, socialInsurance: 340000,
+        spouseType: 'general', depGeneral: 0, depSenior: 0, medicalDeduction: 0, otherDeduction: 0
+      },
+      p200s120: {
+        mode: 'withholding', ageGroup: 'over65',
+        publicPension: 2000000, idecoPension: 0, salaryIncome: 1200000, socialInsurance: 280000,
+        spouseType: 'none', depGeneral: 0, depSenior: 0, medicalDeduction: 0, otherDeduction: 0
+      }
+    };
+
+    const safeNum = (v, max = 1000000000) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.min(max, n) : 0;
+    };
+    const fmt = (n) => Math.round(n).toLocaleString('ja-JP') + '円';
+    const num = (id) => safeNum(document.getElementById(id).value);
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // 公的年金等控除（公的年金等以外の所得合計が1,000万円以下の場合）
+    function calcPensionDeduction(pensionGross, isOver65) {
+      if (pensionGross <= 0) return 0;
+      if (isOver65) {
+        if (pensionGross <= 3300000) return Math.min(pensionGross, 1100000);
+        if (pensionGross < 4100000) return Math.floor(pensionGross * 0.25 + 275000);
+        if (pensionGross < 7700000) return Math.floor(pensionGross * 0.15 + 685000);
+        if (pensionGross < 10000000) return Math.floor(pensionGross * 0.05 + 1455000);
+        return 1955000;
+      } else {
+        if (pensionGross <= 1300000) return Math.min(pensionGross, 600000);
+        if (pensionGross < 4100000) return Math.floor(pensionGross * 0.25 + 275000);
+        if (pensionGross < 7700000) return Math.floor(pensionGross * 0.15 + 685000);
+        if (pensionGross < 10000000) return Math.floor(pensionGross * 0.05 + 1455000);
+        return 1955000;
+      }
+    }
+
+    // 給与所得控除（2026年特例・salary_tax_simulatorと統一）
+    function calcSalaryDeduction2026(salaryGross) {
+      if (salaryGross <= 0) return 0;
+      if (salaryGross <= 740000) return salaryGross;
+      if (salaryGross <= 2200000) return 740000;
+      if (salaryGross <= 3600000) return Math.floor(salaryGross * 0.30 + 80000);
+      if (salaryGross <= 6600000) return Math.floor(salaryGross * 0.20 + 440000);
+      if (salaryGross <= 8500000) return Math.floor(salaryGross * 0.10 + 1100000);
+      return 1950000;
+    }
+
+    // 基礎控除（2026年特例・所得税）
+    function calcBasicDeduction2026(totalIncome) {
+      if (totalIncome <= 4890000) return 1040000;
+      if (totalIncome <= 6550000) return 670000;
+      if (totalIncome <= 23500000) return 620000;
+      if (totalIncome <= 24000000) return 480000;
+      if (totalIncome <= 24500000) return 320000;
+      if (totalIncome <= 25000000) return 160000;
+      return 0;
+    }
+
+    function getIncomeTaxRate(taxableIncome) {
+      const k = Math.floor(Math.max(0, taxableIncome) / 1000) * 1000;
+      if (k <= 0) return 0;
+      if (k <= 1950000) return 0.05;
+      if (k <= 3300000) return 0.10;
+      if (k <= 6950000) return 0.20;
+      if (k <= 9000000) return 0.23;
+      if (k <= 18000000) return 0.33;
+      if (k <= 40000000) return 0.40;
+      return 0.45;
+    }
+
+    function renderChart(refundIncome, residentBasic, residentSpecial, selfBurden) {
+      const ctx = document.getElementById('breakdownChart').getContext('2d');
+      const total = refundIncome + residentBasic + residentSpecial + selfBurden;
+      const dataVals = total > 0 ? [refundIncome, residentBasic, residentSpecial, selfBurden] : [1];
+      const labels = total > 0
+        ? ['所得税還付', '住民税 基本分', '住民税 特例分', '自己負担']
+        : ['控除対象なし'];
+      const colors = total > 0
+        ? ['#0ea5e9', '#14b8a6', '#059669', '#f59e0b']
+        : ['#e2e8f0'];
+
+      if (state.chart) {
+        state.chart.data.labels = labels;
+        state.chart.data.datasets[0].data = dataVals;
+        state.chart.data.datasets[0].backgroundColor = colors;
+        state.chart.update();
+        return;
+      }
+
+      state.chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data: dataVals,
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 12, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (c) => total > 0 ? ` ${c.label}: ${fmt(c.raw)}` : ' 住民税所得割が発生していないため上限0円'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function getPublicPensionTotal() {
+      return state.pensionRows.reduce((sum, r) => sum + safeNum(r.amount), 0);
+    }
+
+    function renderPensionRows() {
+      const container = document.getElementById('pensionRowsList');
+      const totalBadge = document.getElementById('pensionTotalBadge');
+      container.innerHTML = state.pensionRows.map((r, idx) => `
+        <div class="flex items-center gap-2">
+          <input type="text" data-pid="${Number(r.id)}" data-pfield="label" value="${escapeHtml(r.label)}"
+            aria-label="年金の名称"
+            class="w-36 sm:w-44 shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div class="relative flex-1 min-w-0">
+            <input type="number" min="0" step="10000" data-pid="${Number(r.id)}" data-pfield="amount" value="${safeNum(r.amount)}"
+              aria-label="年金の支払金額"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="absolute right-2.5 top-2.5 text-xs text-slate-400">円</span>
+          </div>
+          ${state.pensionRows.length > 1 ? `
+            <button type="button" data-pid="${Number(r.id)}" data-paction="delete" aria-label="削除"
+              class="w-8 h-8 shrink-0 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-sm font-bold flex items-center justify-center transition">×</button>
+          ` : ''}
+        </div>
+      `).join('');
+
+      const total = getPublicPensionTotal();
+      if (state.pensionRows.length > 1) {
+        totalBadge.classList.remove('hidden');
+        totalBadge.textContent = `合計 ${fmt(total)}`;
+      } else {
+        totalBadge.classList.add('hidden');
+      }
+    }
+
+    function updatePensionTotalBadgeOnly() {
+      const totalBadge = document.getElementById('pensionTotalBadge');
+      if (state.pensionRows.length > 1) {
+        totalBadge.classList.remove('hidden');
+        totalBadge.textContent = `合計 ${fmt(getPublicPensionTotal())}`;
+      } else {
+        totalBadge.classList.add('hidden');
+      }
+    }
+
+    function calculate() {
+      const alerts = [];
+      let pensionIncome = 0;
+      let salaryIncomeNet = 0;
+      let residentTaxable = 0;
+      let incomeTaxable = 0;
+      let shotokuwari = 0;
+      let baseRate = 0.05;
+
+      if (state.mode === 'withholding') {
+        const pubPen = getPublicPensionTotal();
+        const idecoPen = num('idecoPension');
+        const totalPenGross = pubPen + idecoPen;
+        const salGross = num('salaryIncome');
+        const socialIns = num('socialInsurance');
+        const spouseType = document.getElementById('spouseType').value;
+        const depGeneral = Math.floor(num('depGeneral'));
+        const depSenior = Math.floor(num('depSenior'));
+        const medDed = num('medicalDeduction');
+        const otherDed = num('otherDeduction');
+
+        const penDed = calcPensionDeduction(totalPenGross, state.ageGroup === 'over65');
+        pensionIncome = Math.max(0, totalPenGross - penDed);
+
+        const salDed = calcSalaryDeduction2026(salGross);
+        salaryIncomeNet = Math.max(0, salGross - salDed);
+
+        const totalIncome = pensionIncome + salaryIncomeNet;
+
+        const spouseIncDed = spouseType === 'senior' ? 480000 : (spouseType === 'general' ? 380000 : 0);
+        const spouseResDed = spouseType === 'senior' ? 380000 : (spouseType === 'general' ? 330000 : 0);
+
+        const depIncDed = depGeneral * 380000 + depSenior * 480000;
+        const depResDed = depGeneral * 330000 + depSenior * 380000;
+
+        const basicIncDed = calcBasicDeduction2026(totalIncome);
+        const basicResDed = 430000;
+
+        const totalIncDed = basicIncDed + socialIns + spouseIncDed + depIncDed + medDed + otherDed;
+        const totalResDed = basicResDed + socialIns + spouseResDed + depResDed + medDed + otherDed;
+
+        incomeTaxable = Math.max(0, Math.floor((totalIncome - totalIncDed) / 1000) * 1000);
+        residentTaxable = Math.max(0, Math.floor((totalIncome - totalResDed) / 1000) * 1000);
+
+        // 調整控除 2,500円（簡易）
+        shotokuwari = residentTaxable > 0 ? Math.max(0, Math.floor(residentTaxable * 0.10 - 2500)) : 0;
+        baseRate = getIncomeTaxRate(incomeTaxable);
+
+        if (salaryIncomeNet > 10000000) {
+          alerts.push({
+            tone: 'amber',
+            title: '公的年金以外の所得が1,000万円超',
+            body: 'この条件では公的年金等控除額が縮小されるため、実際の控除上限額と誤差が生じます。お住まいの自治体の試算システムでご確認ください。'
+          });
+        }
+        if (idecoPen > 0) {
+          alerts.push({
+            tone: 'sky',
+            title: 'iDeCoの年金受取分を合算中',
+            body: `公的年金（${fmt(pubPen)}）とiDeCo年金（${fmt(idecoPen)}）の合計 ${fmt(totalPenGross)} に対して公的年金等控除を適用しています。`
+          });
+        }
+        if (medDed > 0) {
+          alerts.push({
+            tone: 'amber',
+            title: '医療費控除と併用する場合の注意',
+            body: '医療費控除を確定申告すると住民税所得割が下がり上限額も少し下がるほか、ワンストップ特例は使えなくなります。確定申告にまとめてご申告ください。'
+          });
+        }
+      } else {
+        const cityTax = num('noticeCityTax');
+        const prefTax = num('noticePrefTax');
+        shotokuwari = cityTax + prefTax;
+        document.getElementById('noticeSumPreview').textContent = fmt(shotokuwari);
+        const rateSel = document.getElementById('noticeTaxRate').value;
+        residentTaxable = Math.floor(shotokuwari / 0.10);
+        if (rateSel === 'auto') {
+          baseRate = getIncomeTaxRate(residentTaxable);
+        } else {
+          baseRate = Number(rateSel) || 0.05;
+        }
+      }
+
+      const effRate = baseRate * 1.021;
+      let limit = 0;
+      let safeLimit = 0;
+      let refundIncome = 0;
+      let residentBasic = 0;
+      let residentSpecial = 0;
+      let selfBurden = 0;
+
+      const donated = num('donatedThisYear');
+      let chartBaseAmount = 0;
+
+      if (shotokuwari > 0) {
+        safeLimit = Math.floor(shotokuwari * 0.20 / 1000) * 1000;
+        const denom = Math.max(0.05, 0.90 - effRate);
+        const rawLimit = Math.floor((shotokuwari * 0.20) / denom) + 2000;
+        limit = Math.floor(rawLimit / 100) * 100;
+
+        chartBaseAmount = donated > 0 ? donated : limit;
+        const deductibleBase = Math.min(chartBaseAmount, limit);
+        const target = Math.max(0, deductibleBase - 2000);
+        refundIncome = Math.round(target * effRate);
+        residentBasic = Math.round(target * 0.10);
+        residentSpecial = Math.min(Math.round(shotokuwari * 0.20), Math.max(0, target - refundIncome - residentBasic));
+        selfBurden = Math.max(0, chartBaseAmount - refundIncome - residentBasic - residentSpecial);
+      } else {
+        if (donated > 0) {
+          chartBaseAmount = donated;
+          selfBurden = donated;
+        }
+      }
+
+      document.getElementById('chartBreakdownTitle').textContent = donated > 0
+        ? `現在の寄附額（${fmt(donated)}）での控除内訳`
+        : (limit > 0 ? `上限額（${fmt(limit)}）まで寄附したときの控除内訳` : '控除内訳');
+
+      if (shotokuwari <= 0) {
+        alerts.push({
+          tone: 'rose',
+          title: '住民税の所得割がかからないライン',
+          body: 'この条件では住民税所得割が0円となる見込みのため、ふるさと納税を行っても税金は控除されません（全額自己負担となります）。'
+        });
+      }
+
+      // Remaining donation tracker
+      const remaining = limit - donated;
+      const ratio = limit > 0 ? Math.round((donated / limit) * 100) : (donated > 0 ? 100 : 0);
+      const barEl = document.getElementById('donationBar');
+      const statusEl = document.getElementById('donationStatusLabel');
+      const ratioEl = document.getElementById('donationRatioLabel');
+      barEl.style.width = `${Math.min(100, Math.max(0, ratio))}%`;
+      if (limit === 0) {
+        barEl.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+        statusEl.className = 'font-bold text-rose-700';
+        statusEl.textContent = donated > 0 ? `${fmt(donated)} が自己負担になる見込み` : '控除上限が0円のため寄附は見送り推奨';
+        ratioEl.textContent = '—';
+      } else if (remaining >= 0) {
+        barEl.className = ratio >= 85
+          ? 'h-full bg-amber-500 rounded-full transition-all duration-300'
+          : 'h-full bg-emerald-500 rounded-full transition-all duration-300';
+        statusEl.className = ratio >= 85 ? 'font-bold text-amber-700' : 'font-bold text-emerald-700';
+        statusEl.textContent = `あと ${fmt(remaining)} まで目安内`;
+        ratioEl.textContent = `${ratio}% 使用`;
+      } else {
+        barEl.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+        statusEl.className = 'font-bold text-rose-700';
+        statusEl.textContent = `上限を ${fmt(Math.abs(remaining))} オーバー`;
+        ratioEl.textContent = `${ratio}% 使用`;
+      }
+
+      // Filing / One-Stop badge
+      const filingCard = document.getElementById('filingBadgeCard');
+      const filingTitle = document.getElementById('filingBadgeTitle');
+      const filingBody = document.getElementById('filingBadgeBody');
+      const medVal = state.mode === 'withholding' ? num('medicalDeduction') : 0;
+      const penGrossVal = state.mode === 'withholding' ? (getPublicPensionTotal() + num('idecoPension')) : 0;
+      if (shotokuwari <= 0) {
+        filingCard.className = 'rounded-2xl border border-rose-200 bg-rose-50 text-rose-900 p-4 text-xs leading-relaxed';
+        filingTitle.textContent = '× ふるさと納税の控除なし';
+        filingBody.textContent = '住民税の所得割がかからない見込みのため、寄附しても税金は安くなりません。';
+      } else if (state.mode === 'withholding' && (medVal > 0 || salaryIncomeNet > 200000 || penGrossVal > 4000000)) {
+        const reasons = [];
+        if (medVal > 0) reasons.push('医療費控除');
+        if (salaryIncomeNet > 200000) reasons.push('給与所得20万円超');
+        if (penGrossVal > 4000000) reasons.push('年金収入400万円超');
+        filingCard.className = 'rounded-2xl border border-amber-200 bg-amber-50 text-amber-900 p-4 text-xs leading-relaxed';
+        filingTitle.textContent = '⚠ 確定申告が必要（ワンストップ不可）';
+        filingBody.textContent = `${reasons.join('・')}があるため、ワンストップ特例ではなく確定申告にふるさと納税もまとめてご記載ください。`;
+      } else if (state.mode === 'residentNotice') {
+        filingCard.className = 'rounded-2xl border border-sky-200 bg-sky-50 text-sky-900 p-4 text-xs leading-relaxed';
+        filingTitle.textContent = 'ワンストップ特例が使えるかの確認';
+        filingBody.innerHTML = '次の条件を<strong>すべて満たす場合のみ</strong>、確定申告なし（ワンストップ特例）で手続きできます。<ul class="list-disc pl-4 mt-1.5 space-y-0.5"><li>公的年金収入が400万円以下である</li><li>医療費控除など、他に確定申告する内容がない</li><li>年間の寄附先が5自治体以内である</li></ul><span class="block mt-1.5 text-[11px] text-sky-800">※1つでも当てはまらない場合は、確定申告にふるさと納税もまとめて記載してください。</span>';
+      } else {
+        filingCard.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 p-4 text-xs leading-relaxed';
+        filingTitle.textContent = 'ワンストップ特例の対象になりやすいです';
+        filingBody.textContent = '入力内容からは確定申告が必要な項目は見つかりませんでした。他に申告する内容がなく寄附先が5自治体以内であれば、ワンストップ特例で手続きできます。';
+      }
+
+      document.getElementById('resLimitMain').textContent = fmt(limit);
+      document.getElementById('resSafeLimit').textContent = fmt(safeLimit);
+      document.getElementById('resShotokuwari').textContent = fmt(shotokuwari);
+      document.getElementById('resModeBadge').textContent = state.mode === 'withholding' ? '源泉徴収票モード' : '豊田市 通知書(02P)モード';
+
+      document.getElementById('bdPensionIncome').textContent = state.mode === 'withholding' ? fmt(pensionIncome) : '—';
+      document.getElementById('bdSalaryIncome').textContent = state.mode === 'withholding' ? fmt(salaryIncomeNet) : '—';
+      document.getElementById('bdResidentTaxable').textContent = fmt(residentTaxable);
+      document.getElementById('bdIncomeRate').textContent = shotokuwari > 0 ? `${(baseRate * 100).toFixed(0)}%（${(effRate * 100).toFixed(2)}%）` : '0%';
+
+      document.getElementById('bdRefundIncome').textContent = fmt(refundIncome);
+      document.getElementById('bdResidentBasic').textContent = fmt(residentBasic);
+      document.getElementById('bdResidentSpecial').textContent = fmt(residentSpecial);
+      document.getElementById('bdSelfBurden').textContent = fmt(selfBurden);
+
+      const alertStyles = {
+        emerald: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        sky: 'bg-sky-50 border-sky-200 text-sky-900',
+        amber: 'bg-amber-50 border-amber-200 text-amber-900',
+        rose: 'bg-rose-50 border-rose-200 text-rose-900'
+      };
+      document.getElementById('alertContainer').innerHTML = alerts.map(a => `
+        <div class="rounded-xl border p-3.5 text-xs leading-relaxed ${alertStyles[a.tone] || alertStyles.sky}">
+          <p class="font-bold mb-0.5">${escapeHtml(a.title)}</p>
+          <p>${escapeHtml(a.body)}</p>
+        </div>
+      `).join('');
+
+      renderChart(refundIncome, residentBasic, residentSpecial, selfBurden);
+    }
+
+    function applyModeUI() {
+      document.getElementById('panelWithholding').classList.toggle('hidden', state.mode !== 'withholding');
+      document.getElementById('panelResidentNotice').classList.toggle('hidden', state.mode !== 'residentNotice');
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === state.mode;
+        btn.className = active
+          ? 'mode-btn py-2.5 px-3 rounded-xl bg-emerald-600 text-white shadow-sm transition'
+          : 'mode-btn py-2.5 px-3 rounded-xl text-slate-600 hover:text-slate-900 transition';
+      });
+    }
+
+    function applyAgeUI() {
+      document.querySelectorAll('.age-btn').forEach(btn => {
+        const active = btn.dataset.age === state.ageGroup;
+        btn.className = active
+          ? 'age-btn py-2 px-3 text-xs font-semibold rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 transition'
+          : 'age-btn py-2 px-3 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
+      });
+    }
+
+    function applyFontSizeUI() {
+      document.documentElement.classList.toggle('font-large', state.fontSize === 'large');
+      document.querySelectorAll('.font-size-btn').forEach(btn => {
+        const active = btn.dataset.font === state.fontSize;
+        btn.className = active
+          ? 'font-size-btn py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition'
+          : 'font-size-btn py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+    }
+
+    function hasSavedCustomData() {
+      try { return Boolean(localStorage.getItem(STORAGE_KEY)); } catch (e) { return false; }
+    }
+
+    function updateSourceHighlight() {
+      const isCustom = state.activeSource === 'custom';
+      const badge = document.getElementById('saveStatusBadge');
+      const backBtn = document.getElementById('backToMyDataBtn');
+      badge.textContent = isCustom ? '自分のデータ（自動保存中）' : 'サンプル表示中';
+      badge.className = isCustom
+        ? 'text-[11px] font-semibold px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 border border-amber-400 whitespace-nowrap'
+        : 'text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap';
+      backBtn.classList.toggle('hidden', isCustom || !hasSavedCustomData());
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = state.activeSource === `preset:${btn.dataset.preset}`;
+        btn.className = active
+          ? 'preset-btn w-full text-left px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-amber-100 text-amber-900 border border-amber-400 shadow-xs transition'
+          : 'preset-btn w-full text-left px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-transparent transition';
+      });
+    }
+
+    function collectSnapshot() {
+      const fields = {};
+      FIELD_IDS.forEach(id => {
+        fields[id] = document.getElementById(id).value;
+      });
+      return {
+        version: 1,
+        mode: state.mode,
+        ageGroup: state.ageGroup,
+        fontSize: state.fontSize,
+        activeSource: state.activeSource,
+        pensionRows: state.pensionRows.map(r => ({ id: r.id, label: r.label, amount: safeNum(r.amount) })),
+        nextPensionId: state.nextPensionId,
+        fields
+      };
+    }
+
+    function applySnapshot(snap) {
+      if (!snap || typeof snap !== 'object' || Array.isArray(snap)) return;
+      if (snap.mode === 'withholding' || snap.mode === 'residentNotice') state.mode = snap.mode;
+      if (snap.ageGroup === 'over65' || snap.ageGroup === 'under65') state.ageGroup = snap.ageGroup;
+      if (snap.fontSize === 'normal' || snap.fontSize === 'large') state.fontSize = snap.fontSize;
+      if (snap.fields && typeof snap.fields === 'object') {
+        FIELD_IDS.forEach(id => {
+          if (snap.fields[id] === undefined) return;
+          const el = document.getElementById(id);
+          if (id === 'spouseType') {
+            el.value = ['none', 'general', 'senior'].includes(snap.fields[id]) ? snap.fields[id] : 'none';
+          } else if (id === 'noticeTaxRate') {
+            el.value = ['auto', '0.05', '0.10', '0.20', '0.23', '0.33'].includes(String(snap.fields[id])) ? String(snap.fields[id]) : 'auto';
+          } else {
+            el.value = safeNum(snap.fields[id]);
+          }
+        });
+      }
+      if (Array.isArray(snap.pensionRows) && snap.pensionRows.length > 0) {
+        let maxId = 1;
+        state.pensionRows = snap.pensionRows
+          .filter(x => x && typeof x === 'object')
+          .slice(0, 10)
+          .map((x, idx) => {
+            const id = Number.isFinite(Number(x.id)) ? Math.floor(Number(x.id)) : idx + 1;
+            if (id > maxId) maxId = id;
+            return {
+              id,
+              label: String(x.label ?? `年金${idx + 1}`).slice(0, 30),
+              amount: safeNum(x.amount)
+            };
+          });
+        state.nextPensionId = Math.max(maxId + 1, Number.isFinite(Number(snap.nextPensionId)) ? Math.floor(Number(snap.nextPensionId)) : maxId + 1);
+      } else if (snap.fields && snap.fields.publicPension !== undefined) {
+        state.pensionRows = [{ id: 1, label: '年金①（国民・厚生年金など）', amount: safeNum(snap.fields.publicPension) }];
+        state.nextPensionId = 2;
+      }
+      applyModeUI();
+      applyAgeUI();
+      applyFontSizeUI();
+      renderPensionRows();
+    }
+
+    function saveToStorage(force) {
+      if (!force && state.activeSource !== 'custom') {
+        updateSourceHighlight();
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(collectSnapshot()));
+      } catch (e) {}
+      updateSourceHighlight();
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) applySnapshot(JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    // Event bindings
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        if (state.activeSource !== 'custom') state.activeSource = 'custom';
+        saveToStorage();
+        calculate();
+      });
+      el.addEventListener('change', () => {
+        if (state.activeSource !== 'custom') state.activeSource = 'custom';
+        saveToStorage();
+        calculate();
+      });
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        applyModeUI();
+        saveToStorage();
+        calculate();
+      });
+    });
+
+    document.querySelectorAll('.age-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ageGroup = btn.dataset.age;
+        if (state.activeSource !== 'custom') state.activeSource = 'custom';
+        applyAgeUI();
+        saveToStorage();
+        calculate();
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.activeSource === 'custom') saveToStorage(true);
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        state.mode = p.mode;
+        state.ageGroup = p.ageGroup;
+        state.activeSource = `preset:${btn.dataset.preset}`;
+        Object.keys(p).forEach(k => {
+          if (k === 'publicPension') return;
+          const el = document.getElementById(k);
+          if (el) el.value = p[k];
+        });
+        state.pensionRows = [{ id: 1, label: '年金①（国民・厚生年金など）', amount: safeNum(p.publicPension) }];
+        state.nextPensionId = 2;
+        applyModeUI();
+        applyAgeUI();
+        renderPensionRows();
+        updateSourceHighlight();
+        calculate();
+        showToast('サンプルを表示中です');
+      });
+    });
+
+    document.getElementById('backToMyDataBtn').addEventListener('click', () => {
+      state.activeSource = 'custom';
+      loadFromStorage();
+      updateSourceHighlight();
+      calculate();
+      showToast('保存していた自分のデータに戻りました');
+    });
+
+    // Header menu toggle
+    const headerMenuBtn = document.getElementById('headerMenuBtn');
+    const headerMenuPanel = document.getElementById('headerMenuPanel');
+    const closeHeaderMenu = () => {
+      headerMenuPanel.classList.add('hidden');
+      headerMenuBtn.setAttribute('aria-expanded', 'false');
+    };
+    headerMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = headerMenuPanel.classList.contains('hidden');
+      headerMenuPanel.classList.toggle('hidden', !willOpen);
+      headerMenuBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('headerMenuWrap').contains(e.target)) closeHeaderMenu();
+    });
+    headerMenuPanel.querySelectorAll('button').forEach(el => {
+      el.addEventListener('click', () => closeHeaderMenu());
+    });
+
+    // Export / Import JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(collectSnapshot(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pension_furusato_data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONファイルを保存しました');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('ファイルサイズが大きすぎます（2MB以下にしてください）');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result));
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid');
+          state.activeSource = 'custom';
+          applySnapshot(parsed);
+          saveToStorage(true);
+          calculate();
+          closeHeaderMenu();
+          showToast('JSONデータを読み込みました');
+        } catch (err) {
+          showToast('JSONファイルの形式が正しくありません');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('reloadAppBtn').addEventListener('click', () => {
+      if (window.location.protocol.startsWith('http')) {
+        const u = new URL(window.location.href);
+        u.searchParams.set('v', String(Date.now()));
+        window.location.replace(u.toString());
+      } else {
+        window.location.reload();
+      }
+    });
+
+    document.getElementById('openResetModalBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.remove('hidden');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.add('hidden');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      state.activeSource = 'custom';
+      const p = PRESETS.p240;
+      state.mode = p.mode;
+      state.ageGroup = p.ageGroup;
+      Object.keys(p).forEach(k => {
+        if (k === 'publicPension') return;
+        const el = document.getElementById(k);
+        if (el) el.value = p[k];
+      });
+      state.pensionRows = [{ id: 1, label: '年金①（国民・厚生年金など）', amount: safeNum(p.publicPension) }];
+      state.nextPensionId = 2;
+      renderPensionRows();
+      document.getElementById('noticeCityTax').value = 30000;
+      document.getElementById('noticePrefTax').value = 20000;
+      document.getElementById('noticeTaxRate').value = 'auto';
+      document.getElementById('donatedThisYear').value = 0;
+      applyModeUI();
+      applyAgeUI();
+      updateSourceHighlight();
+      calculate();
+      document.getElementById('resetModal').classList.add('hidden');
+      showToast('初期状態にリセットしました');
+    });
+
+    // Font size toggle
+    document.querySelectorAll('.font-size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.fontSize = btn.dataset.font;
+        applyFontSizeUI();
+        saveToStorage(true);
+        showToast(state.fontSize === 'large' ? '文字を大きめにしました' : '文字を標準サイズにしました');
+      });
+    });
+
+    // Help guide modal
+    const helpModal = document.getElementById('helpModal');
+    const closeHelpModal = () => helpModal.classList.add('hidden');
+    document.querySelectorAll('.help-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const info = HELP_CONTENT[btn.dataset.help];
+        if (!info) return;
+        document.getElementById('helpModalTitle').textContent = info.title;
+        document.getElementById('helpModalBody').textContent = info.body;
+        helpModal.classList.remove('hidden');
+      });
+    });
+    document.getElementById('closeHelpModalBtn').addEventListener('click', closeHelpModal);
+    document.getElementById('okHelpModalBtn').addEventListener('click', closeHelpModal);
+    helpModal.addEventListener('click', (e) => {
+      if (e.target === helpModal) closeHelpModal();
+    });
+
+    // Dynamic pension rows (multi-postcard support)
+    document.getElementById('addPensionRowBtn').addEventListener('click', () => {
+      if (state.pensionRows.length >= 10) {
+        showToast('追加できるのは最大10枚までです');
+        return;
+      }
+      const nextNum = state.pensionRows.length + 1;
+      const defaultLabel = nextNum === 2 ? '年金②（厚生・共済・企業年金など）' : `年金${nextNum}`;
+      state.pensionRows.push({ id: state.nextPensionId++, label: defaultLabel, amount: 0 });
+      if (state.activeSource !== 'custom') state.activeSource = 'custom';
+      renderPensionRows();
+      saveToStorage();
+      calculate();
+    });
+
+    document.getElementById('pensionRowsList').addEventListener('input', (e) => {
+      const id = Number(e.target.dataset.pid);
+      const field = e.target.dataset.pfield;
+      if (!id || !field) return;
+      const row = state.pensionRows.find(r => r.id === id);
+      if (!row) return;
+      if (field === 'label') {
+        row.label = String(e.target.value).slice(0, 30);
+      } else if (field === 'amount') {
+        row.amount = safeNum(e.target.value);
+      }
+      if (state.activeSource !== 'custom') state.activeSource = 'custom';
+      updatePensionTotalBadgeOnly();
+      saveToStorage();
+      calculate();
+    });
+
+    document.getElementById('pensionRowsList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-paction="delete"]');
+      if (!btn) return;
+      const id = Number(btn.dataset.pid);
+      if (state.pensionRows.length <= 1) return;
+      state.pensionRows = state.pensionRows.filter(r => r.id !== id);
+      if (state.activeSource !== 'custom') state.activeSource = 'custom';
+      renderPensionRows();
+      saveToStorage();
+      calculate();
+    });
+
+    // Init
+    loadFromStorage();
+    applyModeUI();
+    applyAgeUI();
+    applyFontSizeUI();
+    renderPensionRows();
+    updateSourceHighlight();
+    calculate();
+  </script>
+</body>
+</html>
