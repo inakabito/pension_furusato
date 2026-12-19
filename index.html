@@ -1009,6 +1009,10 @@
               amount: safeNum(x.amount)
             };
           });
+        if (state.pensionRows.length === 0) {
+          state.pensionRows = [{ id: 1, label: '年金①（国民・厚生年金など）', amount: 0 }];
+          maxId = 1;
+        }
         state.nextPensionId = Math.max(maxId + 1, Number.isFinite(Number(snap.nextPensionId)) ? Math.floor(Number(snap.nextPensionId)) : maxId + 1);
       } else if (snap.fields && snap.fields.publicPension !== undefined) {
         state.pensionRows = [{ id: 1, label: '年金①（国民・厚生年金など）', amount: safeNum(snap.fields.publicPension) }];
